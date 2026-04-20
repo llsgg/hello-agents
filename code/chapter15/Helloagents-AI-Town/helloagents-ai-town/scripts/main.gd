@@ -1,10 +1,10 @@
 # 主场景脚本
 extends Node2D
 
-# NPC节点引用
-@onready var npc_zhang: Node2D = $NPCs/NPC_Zhang
-@onready var npc_li: Node2D = $NPCs/NPC_Li
-@onready var npc_wang: Node2D = $NPCs/NPC_Wang
+# NPC节点引用（Terraria 主题：向导 / 商人 / 护士）
+@onready var npc_guide: Node2D = $NPCs/NPC_Guide
+@onready var npc_merchant: Node2D = $NPCs/NPC_Merchant
+@onready var npc_nurse: Node2D = $NPCs/NPC_Nurse
 
 # API客户端
 var api_client: Node = null
@@ -51,11 +51,11 @@ func update_npc_dialogue(npc_name: String, dialogue: String):
 func get_npc_node(npc_name: String) -> Node2D:
 	"""根据名字获取NPC节点"""
 	match npc_name:
-		"张三":
-			return npc_zhang
-		"李四":
-			return npc_li
-		"王五":
-			return npc_wang
+		"向导":
+			return npc_guide
+		"商人":
+			return npc_merchant
+		"护士":
+			return npc_nurse
 		_:
 			return null

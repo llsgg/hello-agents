@@ -54,7 +54,7 @@ var speed = Config.PLAYER_SPEED
 var api = get_node("/root/APIClient")
 
 # 发送对话
-api.send_chat("张三", "你好")
+api.send_chat("向导", "怎么获得飞行员风镜?")
 
 # 监听回复
 api.chat_response_received.connect(_on_response)
@@ -108,8 +108,8 @@ NPC (Node2D)
 
 **导出参数**:
 ```gdscript
-@export var npc_name: String = "张三"
-@export var npc_title: String = "Python工程师"
+@export var npc_name: String = "向导"
+@export var npc_title: String = "新手向导"
 ```
 
 **使用方法**:
@@ -142,7 +142,7 @@ DialogueUI (CanvasLayer)
 **使用方法**:
 ```gdscript
 # 开始对话
-get_tree().call_group("dialogue_system", "start_dialogue", "张三")
+get_tree().call_group("dialogue_system", "start_dialogue", "向导")
 ```
 
 ---
@@ -161,9 +161,9 @@ Main (Node2D)
 ├── TileMapLayer (地图)
 ├── Player (实例化)
 ├── NPCs (Node2D)
-│   ├── NPC_Zhang (实例化)
-│   ├── NPC_Li (实例化)
-│   └── NPC_Wang (实例化)
+│   ├── NPC_Guide (向导,实例化)
+│   ├── NPC_Merchant (商人,实例化)
+│   └── NPC_Nurse (护士,实例化)
 └── DialogueUI (实例化)
 ```
 
@@ -199,10 +199,10 @@ Main (Node2D)
 ```
 [INFO] API客户端初始化完成
 [INFO] 玩家初始化完成
-[INFO] NPC初始化: 张三
-[INFO] 进入NPC范围: 张三
-[API] POST /chat -> {"npc_name":"张三","message":"你好"}
-[INFO] 收到NPC回复: 张三 -> 你好!我是Python工程师...
+[INFO] NPC初始化: 向导
+[INFO] 进入NPC范围: 向导
+[API] POST /chat -> {"npc_name":"向导","message":"怎么获得飞行员风镜?"}
+[INFO] 收到NPC回复: 向导 -> 飞行员风镜是哈比人的稀有掉落...
 ```
 
 ### 启用调试模式

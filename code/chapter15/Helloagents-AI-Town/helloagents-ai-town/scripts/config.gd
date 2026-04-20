@@ -8,11 +8,12 @@ const API_NPCS = API_BASE_URL + "/npcs"
 const API_NPC_STATUS = API_BASE_URL + "/npcs/status"
 
 # ==================== NPC配置 ====================
-const NPC_NAMES = ["张三", "李四", "王五"]
+# Terraria 经典 NPC（接入 terraria-rag wiki 知识库）
+const NPC_NAMES = ["向导", "商人", "护士"]
 const NPC_TITLES = {
-	"张三": "Python工程师",
-	"李四": "产品经理",
-	"王五": "UI设计师"
+	"向导": "新手向导",
+	"商人": "商人",
+	"护士": "护士"
 }
 
 # ==================== 游戏配置 ====================

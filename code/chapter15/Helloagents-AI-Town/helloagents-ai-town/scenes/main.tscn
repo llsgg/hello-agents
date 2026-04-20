@@ -400,21 +400,23 @@ position = Vector2(453, 492)
 
 [node name="NPCs" type="Node2D" parent="."]
 
-[node name="NPC_Zhang" parent="NPCs" instance=ExtResource("3_jyhfs")]
+[node name="NPC_Guide" parent="NPCs" instance=ExtResource("3_jyhfs")]
 position = Vector2(367, 172)
+npc_name = "向导"
+npc_title = "新手向导"
 
-[node name="NPC_Li" parent="NPCs" instance=ExtResource("3_jyhfs")]
+[node name="NPC_Merchant" parent="NPCs" instance=ExtResource("3_jyhfs")]
 position = Vector2(1071, 164)
-npc_name = "李四"
-npc_title = "产品经理"
+npc_name = "商人"
+npc_title = "商人"
 sprite_frames = SubResource("SpriteFrames_tbgi4")
 move_speed = 20.0
 
-[node name="NPC_Wang" parent="NPCs" instance=ExtResource("3_jyhfs")]
+[node name="NPC_Nurse" parent="NPCs" instance=ExtResource("3_jyhfs")]
 z_index = 1
 position = Vector2(206, 423)
-npc_name = "王五"
-npc_title = "UI设计师"
+npc_name = "护士"
+npc_title = "护士"
 sprite_frames = SubResource("SpriteFrames_dp3eg")
 wander_range = 0.0
 

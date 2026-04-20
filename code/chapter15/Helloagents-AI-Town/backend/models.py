@@ -12,8 +12,8 @@ class ChatRequest(BaseModel):
     class Config:
         json_schema_extra = {
             "example": {
-                "npc_name": "张三",
-                "message": "你好,你在做什么?"
+                "npc_name": "向导",
+                "message": "怎么获得飞行员风镜?"
             }
         }
 
@@ -28,9 +28,9 @@ class ChatResponse(BaseModel):
     class Config:
         json_schema_extra = {
             "example": {
-                "npc_name": "张三",
-                "npc_title": "Python工程师",
-                "message": "你好!我正在写代码,调试一个多智能体系统的bug。",
+                "npc_name": "向导",
+                "npc_title": "新手向导",
+                "message": "飞行员风镜是哈比人的稀有掉落,在浮空岛附近能拿到。\n\n参考: 《飞行员风镜》 https://terraria.wiki.gg/zh/wiki/飞行员风镜",
                 "success": True
             }
         }
@@ -53,11 +53,11 @@ class NPCStatusResponse(BaseModel):
         json_schema_extra = {
             "example": {
                 "dialogues": {
-                    "张三": "终于把这个bug修复了,测试通过!",
-                    "李四": "下周的产品评审会需要准备一下资料。",
-                    "王五": "这个界面的配色方案还需要优化一下。"
+                    "向导": "新来的冒险者,需要我讲讲世界进度吗?",
+                    "商人": "新到了几瓶治疗药水,要看看吗?",
+                    "护士": "记得血量低于一半就回来找我。"
                 },
-                "last_update": "2024-01-15T10:30:00",
+                "last_update": "2026-04-20T10:30:00",
                 "next_update_in": 25
             }
         }

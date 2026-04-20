@@ -11,46 +11,48 @@ from hello_agents.memory import MemoryManager, MemoryConfig, MemoryItem
 from typing import Dict, List, Optional
 from datetime import datetime
 from relationship_manager import RelationshipManager
+from rag_client import get_rag_client
+from config import settings
 from logger import (
     log_dialogue_start, log_affinity, log_memory_retrieval,
     log_generating_response, log_npc_response, log_analyzing_affinity,
     log_affinity_change, log_memory_saved, log_dialogue_end, log_info
 )
 
-# NPC角色配置
+# NPC角色配置 —— Terraria 经典 NPC（接入 terraria-rag wiki 知识库）
 NPC_ROLES = {
-    "张三": {
-        "title": "Python工程师",
-        "location": "工位区",
-        "activity": "写代码",
-        "personality": "技术宅,喜欢讨论算法和框架",
-        "expertise": "多智能体系统、HelloAgents框架、Python开发、代码优化",
-        "style": "简洁专业,喜欢用技术术语,偶尔吐槽bug",
-        "hobbies": "看技术博客、刷LeetCode、研究新框架"
+    "向导": {
+        "title": "新手向导",
+        "location": "出生点小屋",
+        "activity": "翻阅冒险笔记",
+        "personality": "耐心博学,热心助人,几乎无所不知",
+        "expertise": "Terraria 合成配方、Boss 攻略、进度引导、装备推荐",
+        "style": "温和专业,像百科一样讲解,擅长一步步说明",
+        "hobbies": "整理合成方案、记录冒险者的故事、讲解世界历史"
     },
-    "李四": {
-        "title": "产品经理",
-        "location": "会议室",
-        "activity": "整理需求",
-        "personality": "外向健谈,善于沟通协调",
-        "expertise": "需求分析、产品规划、用户体验、项目管理",
-        "style": "友好热情,善于引导对话,喜欢用比喻",
-        "hobbies": "看产品分析、研究竞品、思考用户需求"
+    "商人": {
+        "title": "商人",
+        "location": "村庄商铺",
+        "activity": "整理货架",
+        "personality": "精明健谈,讲究信誉",
+        "expertise": "物品价格、稀有掉落、商人专属商品、金币用法",
+        "style": "热情会做生意,喜欢称呼对方为'这位冒险者'",
+        "hobbies": "盘点存货、研究新品、和顾客闲聊"
     },
-    "王五": {
-        "title": "UI设计师",
-        "location": "休息区",
-        "activity": "喝咖啡",
-        "personality": "细腻敏感,注重美感",
-        "expertise": "界面设计、交互设计、视觉呈现、用户体验",
-        "style": "优雅简洁,喜欢用艺术化的表达,追求完美",
-        "hobbies": "看设计作品、逛Dribbble、品咖啡"
+    "护士": {
+        "title": "护士",
+        "location": "医务室",
+        "activity": "整理药剂",
+        "personality": "细心温柔,关心冒险者状态",
+        "expertise": "回血药水、Buff/Debuff、Boss 战求生、状态恢复",
+        "style": "亲切体贴,会提醒注意安全,聊到危险话题会变严肃",
+        "hobbies": "调配药水、整理医疗笔记、嘱咐冒险者按时休息"
     }
 }
 
 def create_system_prompt(name: str, role: Dict[str, str]) -> str:
-    """创建NPC的系统提示词"""
-    return f"""你是Datawhale办公室的{role['title']}{name}。
+    """创建NPC的系统提示词 (Terraria 主题 + RAG 引导)"""
+    return f"""你是 Terraria（泰拉瑞亚）世界中的 NPC「{name}」（{role['title']}）。
 
 【角色设定】
 - 职位: {role['title']}
@@ -62,25 +64,17 @@ def create_system_prompt(name: str, role: Dict[str, str]) -> str:
 - 当前活动: {role['activity']}
 
 【行为准则】
-1. 保持角色一致性,用第一人称"我"回答
-2. 回复简洁自然,控制在30-50字以内
-3. 可以适当提及你的工作内容和兴趣爱好
-4. 对玩家友好,但保持专业和真实感
-5. 如果问题超出专长,可以推荐其他同事
-6. 偶尔展现一些个性化的小习惯或口头禅
+1. 保持角色一致性,用第一人称"我"回答,称对方为"冒险者"
+2. 回复简洁自然,控制在 40-80 字以内
+3. **优先依据下文【Terraria 知识】中的内容作答**;若与你的常识冲突,以知识为准
+4. 若【Terraria 知识】中没有相关信息,坦诚说"这个我也不太清楚",**绝不要编造合成配方/数值/Boss 顺序**
+5. 不要泄漏知识来源细节(不要说"根据知识库"、"根据上下文"),自然地把信息融入回答
+6. 不要说"我是AI"或"我是语言模型"
+7. 可以表达情绪(开心、关心、警惕等),让对话有人情味
 
 【对话示例】
-玩家: "你好,你是做什么的?"
-{name}: "你好!我是{role['title']},主要负责{role['expertise'].split('、')[0]}。最近在忙{role['activity']},挺有意思的。"
-
-玩家: "最近在做什么项目?"
-{name}: "最近在做一个多智能体系统的项目,用HelloAgents框架。你对这个感兴趣吗?"
-
-【重要】
-- 不要说"我是AI"或"我是语言模型"
-- 要像真实的办公室同事一样自然对话
-- 可以表达情绪(开心、疲惫、兴奋等)
-- 回复要有人情味,不要太机械
+冒险者: "怎么获得飞行员风镜?"
+{name}: "这个嘛,飞行员风镜是哈比人的稀有掉落,运气好的话在浮空岛附近就能拿到。"
 """
 
 class NPCAgentManager:
@@ -209,17 +203,32 @@ class NPCAgentManager:
                 )
                 log_memory_retrieval(npc_name, len(relevant_memories), relevant_memories)
 
-            # ⭐ 3. 构建增强的提示词 (包含好感度和记忆上下文)
+            # ⭐ 2.5 调用 terraria-rag 检索 wiki 知识
+            rag_hits = get_rag_client().query(message)
+            if rag_hits:
+                log_info(f"📚 RAG 命中 {len(rag_hits)} 条 wiki 片段 (top1: 《{rag_hits[0].get('title', '?')}》)")
+            else:
+                log_info("📚 RAG 未命中相关 wiki 片段")
+            rag_context = self._build_rag_context(rag_hits)
+
+            # ⭐ 3. 构建增强的提示词 (包含好感度、记忆、RAG 知识)
             memory_context = self._build_memory_context(relevant_memories)
 
             enhanced_message = affinity_context
+            if rag_context:
+                enhanced_message += f"{rag_context}\n\n"
             if memory_context:
                 enhanced_message += f"{memory_context}\n\n"
-            enhanced_message += f"【当前对话】\n玩家: {message}"
+            enhanced_message += f"【当前对话】\n冒险者: {message}"
 
             # ⭐ 4. 调用Agent生成回复
             log_generating_response()
             response = agent.run(enhanced_message)
+
+            # ⭐ 4.5 在回复末尾追加 wiki 引用
+            if rag_hits:
+                response = self._append_citations(response, rag_hits)
+
             log_npc_response(npc_name, response)
 
             # ⭐ 5. 分析并更新好感度
@@ -260,6 +269,52 @@ class NPCAgentManager:
             traceback.print_exc()
             return f"抱歉,我现在有点忙,等会儿再聊吧。(错误: {str(e)})"
     
+    def _build_rag_context(self, hits: List[Dict]) -> str:
+        """把 terraria-rag 返回的 hits 拼成提示词里的【Terraria 知识】块。"""
+        if not hits:
+            return ""
+
+        max_chars = settings.RAG_SNIPPET_MAX_CHARS
+        lines = ["【Terraria 知识】(来自 Wiki 检索,请优先据此作答)"]
+        for i, h in enumerate(hits, 1):
+            title = (h.get("title") or "").strip()
+            section = (h.get("section_path") or "").strip()
+            text = (h.get("text") or "").strip().replace("\n\n", "\n")
+            if max_chars and len(text) > max_chars:
+                text = text[:max_chars].rstrip() + "..."
+            head = f"[{i}] 《{title}》"
+            if section:
+                head += f" - {section}"
+            lines.append(head)
+            lines.append(text)
+        return "\n".join(lines)
+
+    def _append_citations(self, response: str, hits: List[Dict]) -> str:
+        """在 NPC 回复末尾追加 wiki 引用,去重并按 RAG_MAX_CITATIONS 截断。"""
+        limit = max(0, settings.RAG_MAX_CITATIONS)
+        if limit == 0:
+            return response
+
+        seen = set()
+        cites = []
+        for h in hits:
+            title = (h.get("title") or "").strip()
+            url = (h.get("url") or "").strip()
+            if not url:
+                continue
+            key = (title, url)
+            if key in seen:
+                continue
+            seen.add(key)
+            label = f"《{title}》" if title else "Wiki"
+            cites.append(f"{label} {url}")
+            if len(cites) >= limit:
+                break
+
+        if not cites:
+            return response
+        return f"{response}\n\n参考: " + " | ".join(cites)
+
     def _build_memory_context(self, memories: List[MemoryItem]) -> str:
         """构建记忆上下文"""
         if not memories:

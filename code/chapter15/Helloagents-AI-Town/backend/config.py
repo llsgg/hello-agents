@@ -24,6 +24,14 @@ class Settings:
     LLM_API_KEY: Optional[str] = os.getenv("LLM_API_KEY")
     LLM_BASE_URL: str = os.getenv("LLM_BASE_URL", "https://api-inference.modelscope.cn/v1/")
 
+    # ⭐ Terraria RAG 配置 (调用 terraria-rag 服务的 /query)
+    RAG_ENABLED: bool = os.getenv("RAG_ENABLED", "true").lower() in ("1", "true", "yes")
+    RAG_BASE_URL: str = os.getenv("RAG_BASE_URL", "http://localhost:8001")
+    RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", "5"))
+    RAG_TIMEOUT: float = float(os.getenv("RAG_TIMEOUT", "5"))
+    RAG_MAX_CITATIONS: int = int(os.getenv("RAG_MAX_CITATIONS", "2"))
+    RAG_SNIPPET_MAX_CHARS: int = int(os.getenv("RAG_SNIPPET_MAX_CHARS", "400"))
+
     # CORS配置
     CORS_ORIGINS = ["*"]  # 生产环境应限制具体域名
 
@@ -39,6 +47,10 @@ class Settings:
         print(f"✅ LLM配置:")
         print(f"   模型: {cls.LLM_MODEL_ID}")
         print(f"   服务地址: {cls.LLM_BASE_URL}")
+        print(f"📚 RAG配置:")
+        print(f"   启用: {cls.RAG_ENABLED}")
+        print(f"   服务地址: {cls.RAG_BASE_URL}")
+        print(f"   top_k: {cls.RAG_TOP_K}, 超时: {cls.RAG_TIMEOUT}s, 引用条数: {cls.RAG_MAX_CITATIONS}")
         return True
 
 settings = Settings()
