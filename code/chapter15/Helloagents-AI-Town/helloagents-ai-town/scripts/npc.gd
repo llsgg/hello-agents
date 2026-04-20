@@ -6,7 +6,8 @@ extends CharacterBody2D  # ⭐ 改为CharacterBody2D
 @export var npc_title: String = "新手向导"
 
 # NPC外观配置
-@export var sprite_frames: SpriteFrames = null  # 自定义精灵帧资源
+@export var sprite_frames: SpriteFrames = null  # 自定义精灵帧资源（动画模式）
+@export var static_texture: Texture2D = null  # 静态贴图（Terraria 立绘模式：单帧 + flip_h 左右朝向）
 
 # NPC移动配置 ⭐ 
 @export var move_speed: float = 50.0  # 移动速度
@@ -23,6 +24,11 @@ var current_dialogue: String = ""
 @onready var interaction_area: Area2D = $InteractionArea
 @onready var name_label: Label = $NameLabel
 @onready var dialogue_label: Label = $DialogueLabel
+
+# 静态立绘节点（运行时动态创建，避免修改 npc.tscn）
+var static_sprite: Sprite2D = null
+# 当前是否使用静态立绘模式（决定走 flip_h 还是四向动画）
+var use_static: bool = false
 
 # 交互提示 (可选节点,如果不存在也不会报错)
 var interaction_hint: Label = null
@@ -61,13 +67,29 @@ func _ready():
 	else:
 		print("[WARN] NPC没有InteractionHint节点,交互提示已禁用: ", npc_name)
 
-	# 设置自定义精灵帧 (如果有)
-	if sprite_frames != null:
+	# Terraria 静态立绘模式优先于 spritesheet 动画模式
+	if static_texture != null:
+		use_static = true
+		# 隐藏原 AnimatedSprite2D，避免和静态立绘叠加
+		animated_sprite.visible = false
+		# 动态创建 Sprite2D 节点显示静态立绘
+		static_sprite = Sprite2D.new()
+		static_sprite.texture = static_texture
+		static_sprite.centered = true
+		# 像素艺术：关闭过滤，避免边缘糊
+		static_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(static_sprite)
+		# 把立绘缩放到约 64 像素高（项目里其他角色身高大约 60~80px）
+		if static_texture.get_height() > 0:
+			var scale_factor: float = 96.0 / float(static_texture.get_height())
+			static_sprite.scale = Vector2(scale_factor, scale_factor)
+		print("[INFO] NPC 使用 Terraria 静态立绘: ", npc_name)
+	elif sprite_frames != null:
 		animated_sprite.sprite_frames = sprite_frames
-		print("[INFO] NPC使用自定义精灵: ", npc_name)
+		print("[INFO] NPC 使用自定义精灵: ", npc_name)
 
-	# 播放默认动画
-	if animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
+	# 播放默认动画（仅动画模式）
+	if not use_static and animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
 		animated_sprite.play("idle")
 
 	# 记录出生位置 ⭐ 
@@ -145,8 +167,8 @@ func _physics_process(delta: float):
 	if is_interacting:
 		velocity = Vector2.ZERO
 		move_and_slide()
-		# 播放idle动画
-		if animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
+		# 播放idle动画（静态立绘模式无需播放）
+		if not use_static and animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
 			animated_sprite.play("idle")
 		return
 
@@ -170,8 +192,8 @@ func _physics_process(delta: float):
 			is_wandering = false
 			velocity = Vector2.ZERO
 			move_and_slide()
-			# 播放idle动画
-			if animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
+			# 播放idle动画（静态立绘模式无需播放）
+			if not use_static and animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
 				animated_sprite.play("idle")
 		else:
 			# 继续移动到目标
@@ -184,8 +206,8 @@ func _physics_process(delta: float):
 		# 停止移动
 		velocity = Vector2.ZERO
 		move_and_slide()
-		# 播放idle动画
-		if animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
+		# 播放idle动画（静态立绘模式无需播放）
+		if not use_static and animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
 			animated_sprite.play("idle")
 
 # ⭐ 选择新的巡逻目标
@@ -204,6 +226,17 @@ func choose_new_wander_target():
 # ⭐ 更新动画
 func update_animation(direction: Vector2):
 	"""更新动画"""
+	# Terraria 静态立绘模式：只用 flip_h 区分左右朝向
+	if use_static:
+		if static_sprite == null:
+			return
+		if direction.x > 0.1:
+			static_sprite.flip_h = false  # 朝右
+		elif direction.x < -0.1:
+			static_sprite.flip_h = true   # 朝左
+		# 上下移动不改朝向，保持当前朝向
+		return
+
 	if animated_sprite.sprite_frames == null:
 		return
 
